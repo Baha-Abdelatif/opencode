@@ -133,7 +133,13 @@ jobs:
       - name: Tester le MCP et l'OAuth
         if: steps.plan.outputs.skip == 'false'
         working-directory: src/packages/core
-        run: bun test test/mcp-oauth.test.ts test/mcp.test.ts
+        # Depuis la 2.4.3, l'officiel range les tests MCP dans test/mcp/ (avant : test/mcp-oauth.test.ts et test/mcp.test.ts).
+        run: |
+          if [ -d test/mcp ]; then
+            bun test test/mcp/
+          else
+            bun test test/mcp-oauth.test.ts test/mcp.test.ts
+          fi
 
       - name: Construire le binaire Linux x64
         if: steps.plan.outputs.skip == 'false'

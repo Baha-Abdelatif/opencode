@@ -211,8 +211,12 @@ const provider = (options: Options): OAuthClientProvider => {
           `MCP server "${options.target.config.url}" returned a ${url.protocol} authorization URL; only http and https are supported`,
         )
       // Google issues a refresh token only when asked with its own access_type, not the offline_access scope.
-      if (url.hostname === "accounts.google.com" && !url.searchParams.has("access_type"))
-        url.searchParams.set("access_type", "offline")
+      // After the first consent it issues one again only with prompt=consent, so a second login (after the
+      // stored tokens were lost or cleared) would otherwise expire after an hour (anomalyco/opencode#59820).
+      if (url.hostname === "accounts.google.com") {
+        if (!url.searchParams.has("access_type")) url.searchParams.set("access_type", "offline")
+        if (!url.searchParams.has("prompt")) url.searchParams.set("prompt", "consent")
+      }
       return redirect.open(url)
     },
     saveCodeVerifier: (verifier) => options.store.saveCodeVerifier(verifier),

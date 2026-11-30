@@ -380,6 +380,23 @@ const signIns: ReadonlyArray<{
       }),
   },
   {
+    name: "asks Google for consent again so a second login still issues a refresh token (#59820)",
+    server: { metadata: { authorization_endpoint: "https://accounts.google.com/o/oauth2/v2/auth" } },
+    run: (server) =>
+      Effect.gen(function* () {
+        expect((yield* signIn(server.url, { client_id: "client" })).sent.searchParams.get("prompt")).toBe("consent")
+      }),
+  },
+  {
+    name: "leaves other authorization servers without Google-specific parameters",
+    run: (server) =>
+      Effect.gen(function* () {
+        const sent = (yield* signIn(server.url, { client_id: "client" })).sent
+        expect(sent.searchParams.has("access_type")).toBe(false)
+        expect(sent.searchParams.has("prompt")).toBe(false)
+      }),
+  },
+  {
     name: "forwards iss from the redirect to a server that advertises it",
     server: { metadata: { authorization_response_iss_parameter_supported: true } },
     run: (server) =>
